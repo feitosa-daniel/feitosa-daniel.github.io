@@ -52,16 +52,22 @@ const CvSchema = z
     summary: z.string(),
     site: z.object({ tagline: z.string() }).catchall(z.unknown()).nullish(),
     research_themes: z.array(ThemeSchema).default([]),
-    // Curated resources: cited in a paper, DOI/code-hosted, and containing a reusable dataset
-    // or usable artifact. Deliberately a hand-curated list, not derived from every publication
-    // that happens to have a replication package — most of those do not qualify.
-    datasets: z.array(z.object({
+    // Everything beyond the papers: tools, datasets, catalogs, methods. Hand-curated, not
+    // derived from every publication that happens to have a replication package. `site` is
+    // the only thing that puts an entry on the website; `cv` governs the PDF independently.
+    contributions: z.array(z.object({
+      id: z.string(),
+      kind: z.enum(['dataset', 'catalog', 'tool', 'method', 'concept', 'instrument', 'inventory']),
       name: z.string(), description: z.string(),
-      // A resource can live in more than one place — a catalog site, its source repo and a
-      // DOI are all the same artifact. First link is the primary one.
+      // A contribution can live in more than one place — a catalog site, its source repo and
+      // a DOI are all the same artifact. First link is the primary one.
       links: z.array(z.object({ label: z.string(), url: z.string() })).default([]),
       year: z.union([z.string(), z.number()]).nullish(),
+      language: z.string().nullish(),
+      // DOIs of the papers it belongs to.
       publications: z.array(z.string()).default([]),
+      cv: z.boolean().default(false),
+      site: z.boolean().default(false),
     })).default([]),
     profiles: z.array(z.object({ network: z.string(), url: z.string(), username: z.string().nullish() })).default([]),
     employment: z.array(z.object({ role: z.string(), institution: z.string(), period: z.string() }).catchall(z.unknown())).default([]),
@@ -71,12 +77,6 @@ const CvSchema = z
     distinctions: z.array(z.object({ year: z.union([z.string(), z.number()]), award: z.string() }).catchall(z.unknown())).default([]),
     teaching: z.object({ lecturing: z.array(z.any()).default([]), assistance: z.array(z.any()).default([]) }),
     supervision: z.object({ phd: z.array(z.any()).default([]), msc: z.array(z.any()).default([]), bsc: z.array(z.any()).default([]) }),
-    technical_contributions: z.array(z.object({
-      project: z.string(), description: z.string(), url: z.string(), language: z.string().nullish(),
-      // DOIs of the papers the tool belongs to. Presence of this field is also what puts the
-      // tool on the website: a tool with no paper stays in the CV only.
-      publications: z.array(z.string()).default([]),
-    })).default([]),
     services: z.object({}).catchall(z.unknown()),
     funding: z.array(z.object({ year: z.union([z.string(), z.number()]), grant: z.string() }).catchall(z.unknown())).default([]),
     publications: z.object({
@@ -226,7 +226,6 @@ export const stats = {
   phdTotal: cv.supervision.phd.length,
   msc: cv.supervision.msc.length,
   bsc: cv.supervision.bsc.length,
-  tools: cv.technical_contributions.length,
 };
 
 
@@ -359,9 +358,10 @@ export function distinctionGroups(kinds: string[]): DistinctionGroup[] {
 }
 
 
-/** Tools that belong to at least one paper. Tools without a linked publication stay in the
- *  CV but are not research output, so they do not appear on the site. */
-export const linkedTools = cv.technical_contributions.filter((t) => t.publications.length > 0);
+/** Contributions flagged `site: true`, split into research software and everything else. */
+const onSite = cv.contributions.filter((c) => c.site);
+export const siteTools = onSite.filter((c) => c.kind === 'tool');
+export const siteResources = onSite.filter((c) => c.kind !== 'tool');
 
 /** Resolve a DOI to the publication record, for rendering a tool's paper by title. */
 export const publicationByDoi = (doi: string) =>

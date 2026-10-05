@@ -2,12 +2,12 @@
 import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
 import { url } from '../lib/url';
-import { cv, publications, linkedTools, publicationByDoi } from '../lib/cv';
+import { cv, publications, siteTools, siteResources, publicationByDoi } from '../lib/cv';
 
-const tools = linkedTools;
-// Datasets are a curated list in cv.yaml, not derived from every publication with a
-// replication package — see RESOURCES-CURATION.md for the criteria and what was excluded.
-const datasets = cv.datasets;
+const tools = siteTools;
+// Hand-curated in cv.yaml (`contributions`, `site: true`), not derived from every
+// publication with a replication package.
+const datasets = siteResources;
 ---
 <Base title="Resources" description={`Research software, datasets and replication packages from ${cv.name}'s work.`}>
   <PageHeader
@@ -63,12 +63,12 @@ const datasets = cv.datasets;
         {tools.map((t) => (
           <li class="rounded border border-[--color-rule] bg-card p-6">
             <h3 class="text-xl font-semibold tracking-tight">
-              <a href={t.url} target="_blank" rel="noopener" class="text-ink no-underline hover:underline">{t.project}</a>
+              <a href={t.links[0]?.url} target="_blank" rel="noopener" class="text-ink no-underline hover:underline">{t.name}</a>
             </h3>
             <p class="pt-2 text-[17px] font-light leading-relaxed text-body">{t.description}</p>
             <p class="pt-3 font-sans text-[13px] text-muted">
               {t.language && <span class="rounded-sm border border-[--color-rule] px-2 py-0.5">{t.language}</span>}
-              <a class="ml-3" href={t.url} target="_blank" rel="noopener">Source →</a>
+              <a class="ml-3" href={t.links[0]?.url} target="_blank" rel="noopener">Source →</a>
             </p>
             <ul class="flex flex-col gap-1 pt-3">
               {t.publications.map((doi) => {
