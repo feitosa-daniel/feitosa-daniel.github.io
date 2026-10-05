@@ -358,10 +358,12 @@ export function distinctionGroups(kinds: string[]): DistinctionGroup[] {
 }
 
 
-/** Contributions flagged `site: true`, split into research software and everything else. */
+/** Contributions flagged `site: true`, grouped the way /resources/ shows them: data you can
+ *  download, ideas you can apply from their definition, and research software. */
 const onSite = cv.contributions.filter((c) => c.site);
 export const siteTools = onSite.filter((c) => c.kind === 'tool');
-export const siteResources = onSite.filter((c) => c.kind !== 'tool');
+export const siteData = onSite.filter((c) => ['dataset', 'catalog', 'inventory'].includes(c.kind));
+export const siteIdeas = onSite.filter((c) => ['concept', 'method', 'instrument'].includes(c.kind));
 
 /** Resolve a DOI to the publication record, for rendering a tool's paper by title. */
 export const publicationByDoi = (doi: string) =>

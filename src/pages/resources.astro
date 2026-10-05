@@ -2,18 +2,19 @@
 import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
 import { url } from '../lib/url';
-import { cv, publications, siteTools, siteResources, publicationByDoi } from '../lib/cv';
+import { cv, publications, siteTools, siteData, siteIdeas, publicationByDoi } from '../lib/cv';
 
 const tools = siteTools;
 // Hand-curated in cv.yaml (`contributions`, `site: true`), not derived from every
 // publication with a replication package.
-const datasets = siteResources;
+const datasets = siteData;
+const ideas = siteIdeas;
 ---
-<Base title="Resources" description={`Research software, datasets and replication packages from ${cv.name}'s work.`}>
+<Base title="Resources" description={`Research software, datasets, and measures and methods from ${cv.name}'s work.`}>
   <PageHeader
     eyebrow="Resources"
     title="Resources"
-    intro="Things from my work that are useful on their own: research software, and the datasets and replication packages behind the papers."
+    intro="Things from my work that are useful on their own: datasets and catalogs, measures and methods you can apply, and research software."
   />
 
   <div class="mx-auto max-w-[1180px] px-6 pb-16 md:px-12">
@@ -36,6 +37,36 @@ const datasets = siteResources;
               </p>
               <ul class="flex flex-col gap-1 pt-2">
                 {d.publications.map((doi) => {
+                  const pub = publicationByDoi(doi);
+                  return (
+                    <li class="font-sans text-[13px] leading-snug">
+                      <span class="text-muted">From: </span>
+                      <a href={`https://doi.org/${doi}`} target="_blank" rel="noopener">{pub ? pub.title : doi}</a>
+                      {pub && <span class="text-muted"> · {pub.venueShort ?? pub.venue} {pub.yearNum}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {ideas.length > 0 && (
+      <section class="pb-12">
+        <h2 class="eyebrow border-b border-[--color-rule] pb-4">Concepts and methods</h2>
+        <p class="max-w-[720px] py-5 text-[17px] font-light leading-relaxed text-body">
+          Measures and methods you can apply to your own system from their published
+          definition. There is nothing to download: the paper is the specification.
+        </p>
+        <ul class="grid items-start gap-5 md:grid-cols-2">
+          {ideas.map((m) => (
+            <li class="rounded border border-[--color-rule] bg-card p-6">
+              <h3 class="text-xl font-semibold tracking-tight text-ink">{m.name}</h3>
+              <p class="pt-2 text-[17px] font-light leading-relaxed text-body">{m.description}</p>
+              <ul class="flex flex-col gap-1 pt-3">
+                {m.publications.map((doi) => {
                   const pub = publicationByDoi(doi);
                   return (
                     <li class="font-sans text-[13px] leading-snug">
