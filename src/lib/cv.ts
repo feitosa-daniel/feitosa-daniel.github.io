@@ -260,8 +260,11 @@ export function editionYears(event: string): string {
 
 /**
  * Funding summarised for the homepage: "<n> grants — <total> awarded from <funders>".
- * Totals are summed PER CURRENCY — the grants are a mix of EUR and USD and no exchange
+ * Totals are summed PER CURRENCY — the grants are a mix of currencies and no exchange
  * rate is invented here. Marked approximate if any contributing grant is itself approximate.
+ * Currencies are listed in a fixed order (EUR, USD, GBP, then the rest alphabetically), not by
+ * raw number, which would put a yen amount ahead of a far larger euro one. Funders follow the
+ * same order, largest grant first within a currency.
  */
 export function fundingSummary() {
   const list = cv.funding as any[];
@@ -274,13 +277,21 @@ export function fundingSummary() {
     acc.approx = acc.approx || Boolean(f.amount_approximate);
     byCurrency.set(cur, acc);
   }
-  const symbol: Record<string, string> = { EUR: '\u20ac', USD: '$', GBP: '\u00a3' };
+  const symbol: Record<string, string> = { EUR: '\u20ac', USD: '$', GBP: '\u00a3', JPY: '\u00a5' };
+  const currencyOrder = ['EUR', 'USD', 'GBP'];
+  const rank = (cur: string) => (currencyOrder.includes(cur) ? currencyOrder.indexOf(cur) : currencyOrder.length);
+  const byRank = (a: string, b: string) => rank(a) - rank(b) || a.localeCompare(b);
   const totals = [...byCurrency.entries()]
-    .sort((a, b) => b[1].total - a[1].total)
+    .sort((a, b) => byRank(a[0], b[0]))
     .map(([cur, { total, approx }]) =>
       `${approx ? 'approx. ' : ''}${symbol[cur] ?? cur + ' '}${total.toLocaleString('en-US')}`,
     );
-  const funders = [...new Set(list.map((f) => f.funder).filter(Boolean))] as string[];
+  const ordered = [...list].sort(
+    (a, b) =>
+      byRank(String(a.amount_currency ?? 'EUR'), String(b.amount_currency ?? 'EUR')) ||
+      (Number(b.amount_value) || 0) - (Number(a.amount_value) || 0),
+  );
+  const funders = [...new Set(ordered.map((f) => f.funder).filter(Boolean))] as string[];
   const join = (xs: string[]) =>
     xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
   return { count: list.length, amount: join(totals), funders: join(funders) };
